@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Prism Express · janvas</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07090e;color:#ebedf4;font:14px system-ui;min-height:100svh;display:flex;align-items:center;justify-content:center;gap:2vw;padding:12px 0 max(12px,env(safe-area-inset-bottom))}canvas{width:min(65vw,96vh);touch-action:none;cursor:crosshair}aside{width:min(31vw,360px);padding:12px}h1{font-size:25px;font-weight:450;letter-spacing:-1px;margin:0 0 12px}h1 span{background:linear-gradient(100deg,#ff9866,#faff9c,#66edff,#c6aaff);background-clip:text;color:transparent}section{border-top:1px solid #252931;padding:12px 0}small{display:block;font:11px monospace;color:#aab2c0;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}.row{display:flex;gap:5px;align-items:center}.row+.row{margin-top:7px}button,input{font:inherit;font-size:13px;border:1px solid #303540;background:#14171f;color:inherit;border-radius:8px;height:39px;min-width:0;flex:1;padding:0 5px;touch-action:manipulation}button{cursor:pointer}button:active{transform:scale(.97)}button[aria-pressed=true]{background:#e5ecf6;color:#11141c}#lamps button[aria-pressed=true]{box-shadow:0 0 14px #bcdaff40}input[type=range]{accent-color:#c4d7e9;width:0;border:none}input[type=number]{width:58px;flex:none}label,p{color:#aeb5c4;font-size:12px}p{margin:8px 0 0;line-height:1.45}#cuts button{height:50px}b{display:block;font:21px monospace}#meter{display:inline-block;width:8px;height:8px;background:#85ffe1;border-radius:50%}#hint{min-height:2.9em}body.focus aside{display:none}body.focus canvas{width:min(100vw,98dvh)}#view{position:fixed;right:12px;top:10px;width:54px;z-index:5}
+@media(max-aspect-ratio:1/1){body{flex-direction:column;gap:0;justify-content:start;padding-top:0}canvas{width:min(100vw,61svh);margin-top:8px}aside{width:min(100%,480px);padding:0 16px}h1{text-align:center;font-size:19px;margin:0 0 9px}section{padding:8px 0}small{margin-bottom:6px}body.focus{justify-content:center}}
+</style></head><body>
+<script src="../menu.js"></script>
+<button id="view">Hide</button><canvas width="1200" height="1200" aria-label="Circular light railway. Tap a carriage to toggle its lamp. Drag glass to move it."></canvas>
+<aside><h1><span>光</span> Prism Express</h1>
+<section><small>Carriage lamps</small><div class="row" id="lamps"></div>
+<div class="row"><button id="pause">Pause</button><label for="speed">Speed</label><input id="speed" type="range" min="-3" max="3" step="0.1" value="1"></div></section>
+<section><small>Glass</small><div id="cuts" class="row"></div><p id="hint" role="status"></p>
+<div class="row"><button id="turn">Rotate ↻</button><button id="remove">Remove</button><button id="clear">Clear</button><button id="reset">Reset</button></div></section>
+<section><small>Beat &nbsp;<i id="meter"></i></small><div class="row"><button id="tap">Tap tempo</button><input id="bpm" type="number" min="30" max="260" value="100"><label for="bpm">BPM</label><button id="mic" aria-pressed="false">Mic</button></div>
+<div class="row"><label for="gain">Pulse</label><input id="gain" type="range" min="0" max="2" step="0.05" value="1"></div><p id="status" role="status">Tap along or use the mic for live beats. Audio stays on this device.</p></section></aside>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d');
+const {PI,cos,sin,hypot,atan2,abs,min,max}=Math, tau=2*PI, R=452;
+const bpm=$('#bpm'), speed=$('#speed'), gain=$('#gain'), meter=$('#meter');
+const lamps=[true,true,true,true,true], cuts=['Prism','Quartz','Diamond','Cube'];
+let gems=[],angle=-.6,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,selected=null,tool=0;
+const polar=(a,r)=>[cos(a)*r,sin(a)*r];
+function gem(k,x,y,a=0){return {k,x,y,a,r:[94,64,52,56][k]}}
+function reset(){
+ gems=[gem(0,0,0,.32),gem(1,-194,91,.6),gem(2,164,176),gem(3,54,-231,.32),gem(2,-192,-160,.28),gem(1,242,-44,.14)];
+ selected=null;angle=-.6;lamps.fill(true);update();
+}
+function button(parent,label,action){const b=document.createElement('button');b.innerHTML=label;b.onclick=action;$(parent).append(b);return b}
+const switches=lamps.map((_,i)=>button('#lamps','0'+(i+1),()=>toggle(i)));
+const tools=cuts.map((name,i)=>button('#cuts','<b>'+['△','⬡','◇','□'][i]+'</b>'+name,()=>{tool=i;selected=null;update()}));
+function toggle(i){lamps[i]=!lamps[i];update()}
+function update(){
+ switches.forEach((b,i)=>b.setAttribute('aria-pressed',lamps[i]));tools.forEach((b,i)=>b.setAttribute('aria-pressed',i===tool));
+ $('#pause').textContent=paused?'Run':'Pause';
+ $('#hint').textContent=selected?cuts[selected.k]+' selected. Drag to move, tap again to rotate, or drag the outer track to scrub.':'Pick a cut, then tap inside the track to place it. Drag glass to move it. Tap a carriage to switch its lamp.';
+ for(const id of ['#turn','#remove'])$(id).disabled=!selected;
+}
+$('#pause').onclick=()=>{paused=!paused;update()};$('#reset').onclick=reset;
+$('#clear').onclick=()=>{gems=[];selected=null;update()};
+$('#turn').onclick=()=>selected.a+=PI/12;
+$('#remove').onclick=()=>{gems.splice(gems.indexOf(selected),1);selected=null;update()};
+$('#view').onclick=e=>e.target.textContent=document.body.classList.toggle('focus')?'Show':'Hide';
+const car=i=>angle-i*.213;
+function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*1000/r.width-500,(e.clientY-r.top)*1000/r.height-500]}
+let drag=null;
+function fits(g,x,y){return hypot(x,y)+g.r<426 && gems.every(h=>g===h||hypot(h.x-x,h.y-y)>g.r+h.r-10)}
+canvas.onpointerdown=e=>{
+ if(drag)return;canvas.setPointerCapture(e.pointerId);const [x,y]=point(e),a=atan2(y,x);
+ drag={id:e.pointerId,x,y,a,rail:hypot(x,y)>422};
+ if(drag.rail){drag.lamp=lamps.findIndex((_,i)=>cos(car(i)-a)>cos(.105));return}
+ let g=gems.find(h=>hypot(x-h.x,y-h.y)<h.r+7);drag.rotate=g&&g===selected;
+ if(!g){g=gem(tool,x,y);if(!fits(g,x,y)){$('#hint').textContent='Leave a little more room around the glass.';return}gems.push(g)}
+ selected=drag.g=g;drag.dx=g.x-x;drag.dy=g.y-y;update();
+};
+canvas.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return;const [x,y]=point(e),a=atan2(y,x);
+ if(hypot(x-drag.x,y-drag.y)>6)drag.moved=true;
+ if(drag.rail){angle+=a-drag.a;drag.a=a}
+ else if(drag.g&&fits(drag.g,x+drag.dx,y+drag.dy)){drag.g.x=x+drag.dx;drag.g.y=y+drag.dy}
+};
+canvas.onpointerup=e=>{if(drag?.id!==e.pointerId)return;if(!drag.moved){if(drag.lamp>=0)toggle(drag.lamp);if(drag.rotate)drag.g.a+=PI/12}drag=null};
+canvas.onpointercancel=()=>drag=null;
+let phase=0,lastTap=0,analyser=null,stream,ac,bins,baseline=0,lastHit=0,kick=0;
+$('#tap').onclick=()=>{const now=performance.now(),gap=now-lastTap;if(lastTap&&gap>230&&gap<2000)bpm.value=Math.round(60000/gap);lastTap=now;phase=0;kick=1};
+function stopMic(){stream?.getTracks().forEach(t=>t.stop());ac?.close();ac=stream=analyser=null;$('#mic').setAttribute('aria-pressed',false);$('#status').textContent='Using the BPM clock.'}
+$('#mic').onclick=async e=>{
+ if(analyser)return stopMic();const b=e.target;b.disabled=true;$('#status').textContent='Waiting for microphone access…';
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();const context=ac;await ac.resume();const input=await navigator.mediaDevices.getUserMedia({audio:true});
+ if(context!==ac){input.getTracks().forEach(t=>t.stop());return}stream=input;
+ analyser=ac.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.4;bins=new Uint8Array(analyser.frequencyBinCount);ac.createMediaStreamSource(stream).connect(analyser);baseline=0;b.setAttribute('aria-pressed',true);$('#status').textContent='Listening for bass hits locally. Tap Mic to stop.';
+ }catch{stopMic();$('#status').textContent='Mic unavailable. Tap tempo still works.'}finally{b.disabled=false}
+};
+window.addEventListener('pagehide',stopMic);
+function pulse(dt,t){
+ phase=(phase+dt*min(260,max(30,+bpm.value))/60)%1;
+ if(analyser){analyser.getByteFrequencyData(bins);let energy=0;for(let i=1;i<=6;i++)energy+=bins[i]/1530;
+ baseline+=(energy-baseline)*(1-Math.exp(-dt*3));if(energy>baseline*1.21+.035&&t-lastHit>230){kick=1;lastHit=t}}
+ kick*=Math.exp(-dt*7);const v=analyser?kick:Math.exp(-phase*5);meter.style.opacity=.15+.85*v;return v*gain.value;
+}
+// Model the table in 1000 units. Each facet redirects a packet of colour;
+// exaggerated dispersion keeps the caustics readable on phone screens.
+function line(x,y,X,Y,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+function circle(x,y,r,col,w=0){c.beginPath();c.arc(x,y,r,0,tau);if(w){c.lineWidth=w;c.strokeStyle=col;c.stroke()}else{c.fillStyle=col;c.fill()}}
+function polygon(pts,col,edge){c.beginPath();for(const p of pts)c.lineTo(...p);c.closePath();c.fillStyle=col;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=1.5;c.stroke()}}
+function glow(x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');circle(x,y,r,g)}
+function track(){
+ circle(0,0,452,'#141820',45);
+ for(let i=0;i<156;i++){let a=tau*i/156;line(...polar(a,434),...polar(a,470),'#38383c',7);line(...polar(a,435),...polar(a,469),'#655e56',1)}
+ for(const r of [440,464]){circle(0,0,r,'#08090c',8);circle(0,0,r,'#69717b',4);circle(0,0,r-1,'#dde5eb',1)}
+ for(let i=0;i<60;i++)line(...polar(tau*i/60,480),...polar(tau*i/60,i%5?484:491),i%5?'#495366':'#a1acba',2);
+}
+function train(i){
+ c.save();c.rotate(car(i));c.translate(R,0);
+ function rect(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+ if(i<4)rect(-8,-58,10,19,2,'#999ba0');
+ rect(-24,-44,48,88,8,'#0a0c10');rect(-21,-42,42,84,7,'#9a9fa4');rect(-19,-40,38,80,5,'#1b2431');
+ rect(13,-38,4,76,2,'#ff9e47');for(let j=-30;j<=30;j+=10)rect(-16,j,7,6,1,lamps[i]?'#ffe4ac':'#080b10');
+ c.rotate(-PI/2);c.fillStyle='#eae4d9';c.font='bold 20px monospace';c.textAlign='center';c.fillText('0'+(i+1),0,8);c.rotate(PI/2);
+ rect(-33,-13,12,26,3,'#596575');rect(-34,-11,5,22,2,lamps[i]?'white':'#131722');
+ if(lamps[i])glow(-34,0,41,'#dffaffac');c.restore();
+}
+function facets(g){const n=[3,6,8,4][g.k];g.pts=Array.from({length:n},(_,i)=>{const [x,y]=polar(g.a+i*tau/n+(g.k===3?PI/4:0),g.r);return [g.x+x,g.y+y]});g.lit=0}
+function glass(g){
+ const pts=g.pts,inner=pts.map(([x,y])=>[g.x+(x-g.x)*.55,g.y+(y-g.y)*.55]);
+ polygon(pts,'#6598ba22','#dbf6ff');
+ for(let i=0;i<pts.length;i++){
+  const j=(i+1)%pts.length;polygon([pts[i],pts[j],inner[i]],i%2?'#92deff26':'#fefcff55','#d0ecff75');
+  polygon([pts[j],inner[j],inner[i]],i%2?'#ffffff13':'#a4b4ff4f','#a1d8ed77');
+ }
+ if(g.lit){glow(g.x,g.y,g.r*1.65,'#98dfff44');circle(...pts[0],3,'white')}
+ if(selected===g){c.setLineDash([5,7]);circle(g.x,g.y,g.r+9,'#ffd593',2);c.setLineDash([])}
+}
+// Nearest forward segment intersection, then the circular edge of the table.
+function hit(x,y,a,skip){const u=cos(a),v=sin(a),p=x*u+y*v;let d=Math.sqrt(max(0,p*p+425*425-x*x-y*y))-p,target=null,normal=0;
+ for(const g of gems){if(g===skip||abs((g.x-x)*v-(g.y-y)*u)>g.r)continue;
+  let prev=g.pts.at(-1);for(const q of g.pts){const ex=q[0]-prev[0],ey=q[1]-prev[1],den=u*ey-v*ex,dx=prev[0]-x,dy=prev[1]-y;prev=q;
+   if(abs(den)<.00001)continue;const f=(dx*v-dy*u)/den,t=(dx*ey-dy*ex)/den;
+   if(f>=0&&f<=1&&t>0.01&&t<d){d=t;target=g;normal=atan2(ex,-ey)}
+  }
+ }
+ return {x:x+d*u,y:y+d*v,d,target,normal};
+}
+const spectrum=['#ff2446','#ff6622','#ffb511','#ffee33','#93ff22','#14ff77','#13fddb','#00cfff','#1772ff','#5536ff','#b333ff'];
+function ray(x,y,a,h,color,width,power){
+ c.save();c.translate(x,y);c.rotate(a);const d=h.d;
+ for(const [scale,alpha] of [[2.3,.09],[1,.34],[.28,.52]]){
+  const w=width*scale;c.globalAlpha=min(1,power*alpha);polygon([[0,-w*.24],[d,-w],[d,w],[0,w*.24]],color)
+ }
+ c.globalAlpha=min(1,power);line(0,0,d,0,color,1.6);c.restore();
+}
+function shine(i,pulse){
+ const a=car(i),[x,y]=polar(a,418),dir=a+PI,h=hit(x,y,dir),power=.72+.32*pulse;
+ ray(x,y,dir,h,'#f6faff',14+5*pulse,power);if(!h.target)return;
+ const g=h.target;g.lit++;glow(h.x,h.y,48,'#f0fcffee');
+ const bend=Math.sin(h.normal-dir),spread=[.82,.48,.66,.34][g.k]*(1+.24*pulse);
+ for(let k=0;k<spectrum.length;k++){
+  const col=spectrum[k],out=dir+bend*.65+(k/10-.5)*spread;
+  const end=hit(h.x,h.y,out,g);ray(h.x,h.y,out,end,col,5+end.d*spread*.052,power*.85);
+  if(end.target){end.target.lit++;const turn=out+sin(end.normal-out)*.96;ray(end.x,end.y,turn,hit(end.x,end.y,turn,end.target),col,11,power*.63)}
+  {const side=2*h.normal-dir+PI+(k-5)*.052;ray(h.x,h.y,side,hit(h.x,h.y,side,g),col,8,power*(g.k===0?.25:.45))}
+ }
+}
+let last=0;
+function frame(t){const dt=min(.06,(t-last)/1000);last=t;const beat=pulse(dt,t);
+ if(!paused&&!drag?.rail)angle+=dt*.245*speed.value*(1+beat*.65);
+ const size=canvas.width;c.setTransform(size/1000,0,0,size/1000,size/2,size/2);c.clearRect(-500,-500,1000,1000);circle(0,0,429,'#0d1018');
+ for(let i=1;i<=4;i++)circle(0,0,i*100,'#18202b',1);
+ track();gems.forEach(facets);c.save();circle(0,0,426,'#00000000');c.clip();c.globalCompositeOperation='lighter';
+ lamps.forEach((on,i)=>{if(on)shine(i,beat)});c.restore();gems.forEach(glass);lamps.forEach((_,i)=>train(i));requestAnimationFrame(frame)
+}
+new ResizeObserver(()=>{const size=Math.min(1440,Math.round(canvas.clientWidth*Math.min(2,devicePixelRatio)));if(size&&size!==canvas.width)canvas.width=canvas.height=size}).observe(canvas);
+reset();requestAnimationFrame(frame);
+</script></body></html>

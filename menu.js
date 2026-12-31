@@ -10,6 +10,7 @@
     ["page4/", "motes", "塵"],
     ["page5/", "meadow", "花火"],
     ["page6/", "garden", "枯山水"],
+    ["page7/", "prism express", "光"],
   ];
 
   // Links are relative to the site root, which is where this script lives.
