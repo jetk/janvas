@@ -8,18 +8,24 @@
 #sound{background:#aef1df;color:#091517;font-weight:650;border-color:transparent}#sound[aria-pressed=true]{background:#2a3e40;color:#aef1df}#modes{flex:2.5;margin:0}#description{color:#b4c6df;font:12px/1.4 system-ui}em{font:10px monospace;letter-spacing:2px;color:#91e7de}button:disabled{opacity:.5}#bpm{font-size:16px}input[type=range]{accent-color:#aef1df}section{padding:7px 0}h1{margin-bottom:7px}#volume,#memory{height:31px}#guide{color:#91a7bf;font-size:12px;line-height:1.5}summary{cursor:pointer;padding:10px 0}
 @media(max-aspect-ratio:1/1){canvas{margin-top:30px}body.focus canvas{margin-top:0}aside{padding-bottom:14px}}
 @media(min-aspect-ratio:1/1) and (max-width:980px){canvas{width:min(56vw,95vh)}aside{width:40vw}}
+#modes{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:4px}#modes button{font-size:12px;padding:0 1px}#sound{flex:none;width:72px;font-size:12px}aside>section:first-of-type>.row:first-child{flex-wrap:wrap}#modes{flex:1 0 245px}@media(max-width:365px){#sound{width:100%}}
+#pause{position:fixed;top:9px;left:50%;transform:translateX(-50%);width:124px;height:44px;z-index:6;background:#17272d;color:#affcee;border-color:#416563;font-weight:600;font-size:15px;box-shadow:0 3px 14px #05080980}#pause:active{background:#325052}
+@media(max-aspect-ratio:1/1){canvas{margin-top:54px}body.focus canvas{margin-top:48px}body.focus{padding:0}}
+@media(min-aspect-ratio:1/1){body{padding-top:56px}canvas,body.focus canvas{max-width:calc(100dvh - 72px)}}
 </style></head><body>
 <script src="../menu.js"></script>
-<button id="view">Hide</button><canvas width="1200" height="1200" aria-label="Circular light railway. Tap a carriage to toggle its lamp. Drag glass to move it."></canvas>
+<button id="pause">Ⅱ Pause</button><button id="view">Hide</button><canvas width="1200" height="1200" aria-label="Circular light railway. Tap a carriage to toggle its lamp. Drag glass to move it."></canvas>
 <aside><h1><span>光</span> Prism Express <em>NOCTURNE</em></h1>
-<section><div class="row"><button id="sound" aria-pressed="false">▶ Sound</button><div class="row" id="modes"><button id="zen">Zen</button><button id="glass">Glass</button><button id="cosmos">Cosmos</button></div></div>
+<section><div class="row"><button id="sound" aria-pressed="false">▶ Sound</button><div class="row" id="modes"><button id="synthwave">Synthwave</button><button id="techno">Techno</button><button id="gabber">Gabber</button><button id="cosmos">Cosmos</button></div></div>
 <p id="description"></p><div class="row"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="1" step=".01" value=".55"><label for="memory">Memory</label><input id="memory" type="range" min="0" max="96" step="4" value="48"></div></section>
 <section><small>Carriage lamps</small><div class="row" id="lamps"></div>
-<div class="row"><button id="pause">Pause</button><label for="speed">Speed</label><input id="speed" type="range" min="-3" max="3" step="0.1" value="1"></div></section>
+<div class="row"><button id="train">Train</button><button id="orbit">Orbit</button><button id="scatter">Scatter</button><button id="snap" aria-pressed="false">Snap</button></div>
+<p>Drag a car to space it. Tap a car for light, or empty track to pause. Snap uses the normal-speed beat grid.</p>
+<div class="row"><label for="speed">Speed</label><input id="speed" type="range" min="-3" max="3" step="0.1" value="1"></div></section>
 <section><small>Glass</small><div id="cuts" class="row"></div><p id="hint" role="status"></p>
 <div class="row"><button id="turn">Rotate ↻</button><button id="remove">Remove</button><button id="clear">Clear</button><button id="reset">Reset</button></div></section>
 <section><small>Beat &nbsp;<i id="meter"></i></small><div class="row"><button id="tap">Tap tempo</button><input id="bpm" type="number" min="30" max="260" value="100"><label for="bpm">BPM</label><button id="mic" aria-pressed="false">Mic</button></div>
-<div class="row"><label for="gain">Pulse</label><input id="gain" type="range" min="0" max="2" step="0.05" value="1"></div><p id="status" role="status">Tap along or use the mic for live beats. Audio stays on this device.</p></section><details id="guide"><summary>How to play the light</summary>Each new wall crossing plays a note. Red is low, violet is high. White beams sing a pure tone. Switch off four lamps to hear one line. Prisms roll notes, quartz sustains, diamonds strike and cubes echo. Carriages replay fading marks; turn Memory down to erase them. Speed links the train to BPM. For mic input use headphones.</details></aside>
+<div class="row"><label for="gain">Pulse</label><input id="gain" type="range" min="0" max="2" step="0.05" value="1"></div><p id="status" role="status">Tap along or use the mic for live beats. Audio stays on this device.</p></section><details id="guide"><summary>How to play the light</summary>Each new wall crossing plays a note. Red is low, violet is high. White beams play the middle register. Each pack remembers its own tempo. Turn off every lamp to stop the drums. Switch off four lamps to hear one line. Prisms roll notes, quartz sustains, diamonds strike and cubes echo. Carriages replay fading marks; turn Memory down to erase them. Speed links the train to BPM. For mic input use headphones.</details></aside>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d');
@@ -32,7 +38,7 @@ function gem(k,x,y,a=0){return {k,x,y,a,r:[94,64,52,56][k]}}
 function reset(){
  clearScore();
  gems=[gem(0,0,0,.32),gem(1,-194,91,.6),gem(2,164,176),gem(3,54,-231,.32),gem(2,-192,-160,.28),gem(1,242,-44,.14)];
- selected=null;angle=-.6;lamps.fill(true);volume();update();
+ selected=null;formation('train');angle=-.6;lamps.fill(true);volume();update();
 }
 function button(parent,label,action){const b=document.createElement('button');b.innerHTML=label;b.onclick=action;$(parent).append(b);return b}
 const switches=lamps.map((_,i)=>button('#lamps','0'+(i+1),()=>toggle(i)));
@@ -40,35 +46,66 @@ const tools=cuts.map((name,i)=>button('#cuts','<b>'+['△','⬡','◇','□'][i]
 function toggle(i){lamps[i]=!lamps[i];if(!lamps.some(Boolean))clearScore();volume();update()}
 function update(){
  switches.forEach((b,i)=>b.setAttribute('aria-pressed',lamps[i]));tools.forEach((b,i)=>b.setAttribute('aria-pressed',i===tool));
- $('#pause').textContent=paused?'Run':'Pause';
+ $('#pause').textContent=paused?'▶ Play':'Ⅱ Pause';
  $('#hint').textContent=selected?cuts[selected.k]+' selected. Drag to move, tap again to rotate, or drag the outer track to scrub.':'Pick a cut, then tap inside the track to place it. Drag glass to move it. Tap a carriage to switch its lamp.';
  for(const id of ['#turn','#remove'])$(id).disabled=!selected;
 }
-$('#pause').onclick=()=>{paused=!paused;pending.clear();previous.clear();volume();update()};$('#reset').onclick=reset;
+function toggleMotion(){paused=!paused;if(!paused&&+speed.value===0)speed.value=1;pending.clear();previous.clear();volume();update()}$('#pause').onclick=toggleMotion;$('#reset').onclick=reset;
 $('#clear').onclick=()=>{gems=[];selected=null;update()};
 $('#turn').onclick=()=>selected.a+=PI/12;
 $('#remove').onclick=()=>{gems.splice(gems.indexOf(selected),1);selected=null;update()};
 $('#view').onclick=e=>e.target.textContent=document.body.classList.toggle('focus')?'Show':'Hide';
-const car=i=>angle-i*.213;
+let offsets=lamps.map((_,i)=>-i*.213),snap=false;
+const delta=a=>atan2(sin(a),cos(a));
+const freeSlot=(a,i)=>offsets.every((b,j)=>i===j||abs(delta(a-b))>=.207);
+const car=i=>drag?.lamp===i&&drag.moved?drag.pos:angle+offsets[i];
+function settle(i,pos){
+ const wanted=delta(pos-angle),grid=tau/40;
+ // A stationary snap grid in train space, at the normal-speed beat spacing.
+ const base=snap?Math.round(wanted/grid)*grid:wanted;
+ const candidates=snap?Array.from({length:40},(_,j)=>base+j*grid):[base,...offsets.flatMap(a=>[a-.209,a+.209])];
+ const best=candidates.filter(a=>freeSlot(a,i)).sort((a,b)=>abs(delta(a-wanted))-abs(delta(b-wanted)))[0];
+ if(best!==undefined)offsets[i]=delta(best);
+ oldCars=[];
+}
+function formation(name){
+ if(drag)return;
+ offsets=lamps.map((_,i)=>name==='train'?-i*.213:-i*tau/5);
+ if(name==='scatter')for(let i=1;i<5;i++)settle(i,angle+Math.random()*tau);
+ oldCars=[];pending.clear();previous.clear();
+}
+for(const id of ['train','orbit','scatter'])$('#'+id).onclick=()=>formation(id);
+$('#snap').onclick=()=>{snap=!snap;$('#snap').setAttribute('aria-pressed',snap)};
+
 function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*1000/r.width-500,(e.clientY-r.top)*1000/r.height-500]}
 let drag=null;
 function fits(g,x,y){return hypot(x,y)+g.r<426 && gems.every(h=>g===h||hypot(h.x-x,h.y-y)>g.r+h.r-10)}
 canvas.onpointerdown=e=>{
  if(drag)return;canvas.setPointerCapture(e.pointerId);const [x,y]=point(e),a=atan2(y,x);
- drag={id:e.pointerId,x,y,a,rail:hypot(x,y)>422};
- if(drag.rail){drag.lamp=lamps.findIndex((_,i)=>cos(car(i)-a)>cos(.105));return}
+ drag={id:e.pointerId,x,y,a,rail:hypot(x,y)>407};
+ if(drag.rail){drag.lamp=-1;let closest=.127;
+   lamps.forEach((_,i)=>{const d=abs(delta(car(i)-a));if(d<closest){closest=d;drag.lamp=i}});
+   drag.grip=drag.lamp<0?0:delta(car(drag.lamp)-a);drag.pos=a+drag.grip;return}
  let g=gems.find(h=>hypot(x-h.x,y-h.y)<h.r+7);drag.rotate=g&&g===selected;
  if(!g){g=gem(tool,x,y);if(!fits(g,x,y)){$('#hint').textContent='Leave a little more room around the glass.';return}gems.push(g)}
  selected=drag.g=g;drag.dx=g.x-x;drag.dy=g.y-y;update();
 };
 canvas.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return;const [x,y]=point(e),a=atan2(y,x);
- if(hypot(x-drag.x,y-drag.y)>6)drag.moved=true;
- if(drag.rail){angle+=a-drag.a;drag.a=a}
+ if(hypot(x-drag.x,y-drag.y)>6000/canvas.clientWidth)drag.moved=true;
+ if(drag.rail){
+   if(!drag.moved||hypot(x,y)<100)return;
+   if(drag.lamp>=0)drag.pos=a+drag.grip;
+   else angle+=delta(a-drag.a);
+   drag.a=a;
+ }
  else if(drag.g&&fits(drag.g,x+drag.dx,y+drag.dy)){drag.g.x=x+drag.dx;drag.g.y=y+drag.dy}
 };
-canvas.onpointerup=e=>{if(drag?.id!==e.pointerId)return;if(!drag.moved){if(drag.lamp>=0)toggle(drag.lamp);if(drag.rotate)drag.g.a+=PI/12}drag=null};
-canvas.onpointercancel=()=>drag=null;
+canvas.onpointerup=e=>{if(drag?.id!==e.pointerId)return;
+ if(drag.moved&&drag.lamp>=0)settle(drag.lamp,drag.pos);
+ if(!drag.moved){if(drag.lamp>=0)toggle(drag.lamp);else if(drag.rail)toggleMotion();if(drag.rotate)drag.g.a+=PI/12}
+ drag=null};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
 let phase=0,lastTap=0,analyser=null,stream,ac,bins,baseline=0,lastHit=0,kick=0;
 $('#tap').onclick=()=>{const now=performance.now(),gap=now-lastTap;if(lastTap&&gap>230&&gap<2000)bpm.value=Math.round(60000/gap);lastTap=now;phase=0;kick=1;engine?.sync()};
 function stopMic(){stream?.getTracks().forEach(t=>t.stop());ac?.close();ac=stream=analyser=null;$('#mic').setAttribute('aria-pressed',false);$('#status').textContent='Using the BPM clock.'}
@@ -101,7 +138,8 @@ function track(){
 function train(i){
  c.save();c.rotate(car(i));c.translate(R,0);
  function rect(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
- if(i<4)rect(-8,-58,10,19,2,'#999ba0');
+ if(drag?.lamp===i)glow(0,0,78,'#79ffe6aa');
+ if(i<4&&abs(delta(car(i)-car(i+1))-.213)<.01)rect(-8,-58,10,19,2,'#999ba0');
  rect(-24,-44,48,88,8,'#0a0c10');rect(-21,-42,42,84,7,'#9a9fa4');rect(-19,-40,38,80,5,'#1b2431');
  rect(13,-38,4,76,2,'#ff9e47');for(let j=-30;j<=30;j+=10)rect(-16,j,7,6,1,lamps[i]?'#ffe4ac':'#080b10');
  c.rotate(-PI/2);c.fillStyle='#eae4d9';c.font='bold 20px monospace';c.textAlign='center';c.fillText('0'+(i+1),0,8);c.rotate(PI/2);
@@ -153,13 +191,14 @@ function shine(i,pulse){
  }
 }
 // Optical score. Timing, envelopes, FM bell and soft limiter adapted from
-// jetk/KJB web/js/engine.js @03df17e5. No game loops, samples or backing track.
+// jetk/KJB web/js/engine.js @03df17e5. KJB noise and kick adapted for light-driven rhythm kits.
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const names=['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F'];
-const zenScale=[0,7,2,9,4,9,2,7,0,4,9,7];
-let mode='glass',engine=null,enabled=false;
+const minorScale=[0,7,2,9,4,9,2,7,0,4,9,7];
+const tempos={synthwave:112,techno:138,gabber:178,cosmos:100};
+let mode='synthwave',engine=null,enabled=false;
 const tempo=()=>min(260,max(30,+bpm.value||100));
-function pitch(s){return mode==='zen'?60+zenScale[s]:mode==='glass'?60+s*7%12:60+s}
+function pitch(s){return mode==='cosmos'?60+s:mode==='synthwave'?60+s*7%12:60+minorScale[s]}
 const labels=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const tint=k=>k<0?'#edf9ff':spectrum[k];
 class LightEngine{
@@ -185,12 +224,17 @@ class LightEngine{
       for(let i=0;i<a.length;i++){seed=seed*16807%2147483647;a[i]=(seed/1073741824-1)*(1-i/a.length)**3}
     }
     this.reverb.buffer=ir;this.wet.connect(this.reverb);this.reverb.connect(this.master);
+    this.drums=0;this.duck=ctx.createGain();this.duck.connect(this.master);
+    this.drive=Float32Array.from({length:1025},(_,i)=>Math.tanh(7*(i/512-1)));
+    this.noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+    const noise=this.noiseBuf.getChannelData(0);let state=897;
+    for(let i=0;i<noise.length;i++){state=state*16807%2147483647;noise[i]=state/1073741824-1}
     this.voices=[];this.played=0;this.echoes=0;this.sync();
  }
  sync(){
    this.beatDur=this.musicBeat=60/tempo();this.origin=this.ctx.currentTime;
    this.delay.delayTime.setTargetAtTime(this.beatDur*.75,this.origin,.04);
-   this.nextTime=this.origin+.025;this.cool=new Map();pending.clear();
+   this.root=null;this.nextTime=this.origin+.025;this.cool=new Map();pending.clear();
  }
   timeToBeat(t) { return (t - this.origin) / this.beatDur; }
   beatToTime(b) { return this.origin + b * this.beatDur; }
@@ -209,6 +253,60 @@ class LightEngine{
     c.start(t); m.start(t); c.stop(t + 0.5); m.stop(t + 0.5);
   }
 
+  noise(t, dur, vol, type, freq, q, dest) {
+    const ctx = this.ctx, s = ctx.createBufferSource(); s.buffer = this.noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+    const g = ctx.createGain(); this.env(g, t, 0.001, vol, dur);
+    s.connect(f); f.connect(g); g.connect(dest || this.master); s.start(t); s.stop(t + dur + 0.05);
+  }
+  // KJB pitch-drop kick, with a separate driven tail for the hard kit.
+  drum(t,hard){
+    const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain();
+    const d=min(this.beatDur*.96,hard?.4:.32);
+    o.frequency.setValueAtTime(hard?230:175,t);
+    o.frequency.exponentialRampToValueAtTime(hard?65:49,t+(hard?.035:.083));
+    o.frequency.exponentialRampToValueAtTime(hard?47:42,t+d);
+    if(hard){
+      const grit=ctx.createWaveShaper();grit.curve=this.drive;grit.oversample='2x';
+      o.connect(grit);grit.connect(g);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.47,t+.003);
+      g.gain.exponentialRampToValueAtTime(.21,t+d*.69);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    }else{o.connect(g);this.env(g,t,.002,.78,d)}
+    g.connect(this.master);o.start(t);o.stop(t+d+.01);
+    this.noise(t,.018,.26,'highpass',2500);this.drums++;
+    this.duck.gain.setValueAtTime(.36,t);this.duck.gain.linearRampToValueAtTime(1,t+this.beatDur*.54);
+  }
+  synth(t,f,len,v,dest,kind,hue){
+    const ctx=this.ctx,retro=kind==='synthwave',hard=kind==='gabber';
+    const filter=ctx.createBiquadFilter(),amp=ctx.createGain();
+    filter.type='lowpass';filter.Q.value=retro?1:hard?2:5;
+    const high=min(10500,f*(retro?4:7)+hue*210);
+    filter.frequency.setValueAtTime(high,t);filter.frequency.exponentialRampToValueAtTime(min(high,f*1.15),t+len*.74);
+    this.env(amp,t,retro?.012:.002,v,len);
+    filter.connect(amp);amp.connect(dest);
+    for(const detune of retro?[-8,8]:hard?[-12,0,12]:[0]){
+      const o=ctx.createOscillator();o.type=hard&&detune===0?'square':'sawtooth';
+      o.frequency.value=f;o.detune.value=detune;o.connect(filter);o.start(t);o.stop(t+len+.025);
+    }
+  }
+  groove(t,st){
+    if(mode==='cosmos'||!lamps.some(Boolean))return;
+    const retro=mode==='synthwave',hard=mode==='gabber',q=st%4;
+    if(!q&&(!retro||st%8===0)||hard&&st===14)this.drum(t,hard);
+    if(st%8===4){
+      this.noise(t,retro?.27:.12,.48,'bandpass',retro?1500:2400,.8);
+      this.noise(t+.013,.1,.22,'highpass',3300);
+    }
+    if(q===2||(!retro&&lamps[3]&&q===3))this.noise(t,q===2?.115:.036,q===2?.19:.088,'highpass',7300);
+    // Bass follows a real illuminated sector, held for a bar.
+    const n=contacts.values().next().value;
+    if(!n)return;
+    if(!st||this.root==null)this.root=36+pitch(n.s)%12;
+    if(retro?st%2===0:q===2||(!hard&&st===7)){
+      const f=mtof(this.root+(retro&&st%8===6?12:0));
+      this.synth(t,f,this.beatDur*(retro?.62:.48),retro?.17:hard?.09:.25,this.duck,mode,0);
+    }
+  }
  // Hue sweeps from bass to struck keys to a glassy, high FM pair.
  voice(note,t,vel,duration){
    const ctx=this.ctx, {k,cut,s}=note;
@@ -216,9 +314,11 @@ class LightEngine{
    const f=mtof(midi), long=cut===1, sharp=cut===2;
    const d=duration*(long?2.6:sharp?.48:1);
    const bus=ctx.createGain(),pan=ctx.createStereoPanner();pan.pan.value=sin(s*tau/12)*.82;
-   bus.connect(pan);pan.connect(this.master);pan.connect(this.wet);
+   bus.connect(pan);pan.connect(mode==='cosmos'?this.master:this.duck);pan.connect(this.wet);
    if(cut===3){const send=ctx.createGain();send.gain.value=.58;pan.connect(send);send.connect(this.delay)}
-   if(k===6||k===7||sharp||k===2){
+   if(mode!=='cosmos'){
+     this.synth(t,f,d,vel*(mode==='synthwave'?.32:mode==='gabber'?.22:.48),bus,mode,k);
+   }else if(k===6||k===7||sharp||k===2){
      // Feed KJB's hit into this note's stereo bus.
      this.fmHit(t,midi,vel*.58,bus,sharp?.24:k===2?.6:1);
    }else{
@@ -235,21 +335,22 @@ class LightEngine{
  }
  // Short lookahead: only queue crossings that actually occurred, never predict the next shape.
  sched(){
-   const now=this.ctx.currentTime,div=mode==='zen'?2:4;
+   const now=this.ctx.currentTime,div=4;
    if(this.nextTime<now)this.nextTime=this.quantize(now,div);
    while(this.nextTime<now+.075){
      const t=this.nextTime;this.nextTime+=this.beatDur/div;
      this.voices=this.voices.filter(end=>end>t);
      if(paused||!enabled||document.hidden){pending.clear();continue}
+     this.groove(t,Math.round(this.timeToBeat(t)*4)%16);
      let count=0;
      for(const [key,n] of pending){
        if(now-n.time>.65||!lamps[n.i]){pending.delete(key);continue}
        if(t<(this.cool.get(n.s)||0))continue;
-       if(this.voices.length>=10||count>=(mode==='zen'?1:2))break;
+       if(this.voices.length>=10||count>=(mode==='techno'?1:2))break;
        pending.delete(key);count++;
-       const dur=mode==='zen'?1.8:mode==='glass'?.9:2.1;
-       this.voice(n,t,n.energy*(mode==='zen'?.48:.43),dur);
-       this.cool.set(n.s,t+this.beatDur*(mode==='zen'?1:.49));
+       const dur=mode==='synthwave'?.72:mode==='techno'?.21:mode==='gabber'?.15:2.1;
+       this.voice(n,t,n.energy*(mode==='techno'?.51:.43),dur);
+       this.cool.set(n.s,t+this.beatDur*(mode==='techno'?.24:.49));
        if(!n.echo&&+memoryControl.value>0)memory.set(n.s,{...n,born:t});
        // A prism rolls the remaining notes across successive grid divisions.
        if(n.cut===0)break;
@@ -292,13 +393,14 @@ function ingest(){
  oldCars=lamps.map((_,i)=>car(i));
 }
 function dial(){
+ if(snap&&drag?.lamp>=0)for(let j=0;j<40;j++)circle(...polar(angle+j*tau/40,411),4,'#aef1df');
  const now=engine?.ctx.currentTime||0;
  c.save();c.textAlign='center';c.textBaseline='middle';c.font='600 28px system-ui';
  for(let s=0;s<12;s++){
    const a=s*step-PI/2,mark=memory.get(s),fire=flashes.findLast(f=>f.s===s&&f.at<=now);
    const color=fire?tint(fire.k):mark?tint(mark.k):'#8595af';
    c.beginPath();c.arc(0,0,422,a-step*.47,a+step*.47);c.lineWidth=fire?7:3;c.strokeStyle=fire?color:color+'55';c.stroke();
-   c.fillStyle=fire||mark?color:'#bbc5d4';c.fillText(mode==='glass'?names[s]:labels[pitch(s)%12],...polar(a,481));
+   c.fillStyle=fire||mark?color:'#bbc5d4';c.fillText(mode==='synthwave'?names[s]:labels[pitch(s)%12],...polar(a,481));
    if(mark){c.globalAlpha=max(0,min(1,1-(now-mark.born)/max(.01,memoryControl.value*engine.beatDur)));
      glow(...polar(mark.a,419),36,tint(mark.k)+'bf');circle(...polar(mark.a,419),7,tint(mark.k));c.globalAlpha=1}
  }
@@ -308,15 +410,17 @@ function dial(){
  c.restore();
 }
 function volume(){if(engine)engine.master.gain.setTargetAtTime(enabled&&!paused&&lamps.some(Boolean)?+$('#volume').value:0,engine.ctx.currentTime,.025)}
-function palette(m){mode=m;clearScore();for(const b of document.querySelectorAll('#modes button'))b.setAttribute('aria-pressed',b.id===m);
- $('#description').textContent={zen:'Pentatonic · spacious, lingering notes',glass:'Circle of fifths · cascading glass tones',cosmos:'Chromatic · deep bass and long reverb'}[m];
- if(engine)engine.wet.gain.value=m==='cosmos'?.94:m==='zen'?.52:.28;
+bpm.value=tempos[mode];
+function palette(m){
+ tempos[mode]=tempo();mode=m;bpm.value=tempos[m];clearScore();for(const b of document.querySelectorAll('#modes button'))b.setAttribute('aria-pressed',b.id===m);
+ $('#description').textContent={synthwave:'Detuned saws · octave bass and a gated snare',techno:'Four on the floor · resonant stabs and offbeat bass',gabber:'Distorted kicks · sharp leads and double hits',cosmos:'Chromatic · deep bass and long reverb'}[m];
+ if(engine){engine.sync();engine.duck.gain.cancelScheduledValues(engine.ctx.currentTime);engine.duck.gain.value=1;engine.wet.gain.value=m==='cosmos'?.94:m==='synthwave'?.32:.11;}
 }
 function mute(){enabled=false;clearInterval(timer);clearScore();volume();$('#sound').textContent='▶ Sound';$('#sound').setAttribute('aria-pressed','false')}
 $('#sound').onclick=async()=>{
  if(enabled)return mute();
  try{
-   engine??=new LightEngine();await engine.ctx.resume();engine.sync();palette(mode);enabled=true;
+   engine??=new LightEngine();await engine.ctx.resume();palette(mode);enabled=true;
    $('#sound').textContent='■ Mute';$('#sound').setAttribute('aria-pressed','true');volume();
    clearInterval(timer);timer=setInterval(()=>engine.sched(),24);
  }catch{mute();$('#description').textContent='Audio unavailable. Tap Sound to retry.'}
@@ -330,7 +434,7 @@ palette(mode);
 let last=0;
 function frame(t){const dt=min(.15,(t-last)/1000);last=t;const beat=pulse(dt,t);
  // Lock lap duration to beats rather than animation frame rate.
- if(!paused&&!drag?.rail)angle+=dt*tau/40*tempo()/60*speed.value;
+ if(!paused&&!(drag?.rail&&drag.lamp<0))angle+=dt*tau/40*tempo()/60*speed.value;
  const size=canvas.width;c.setTransform(size/1000,0,0,size/1000,size/2,size/2);c.clearRect(-500,-500,1000,1000);circle(0,0,429,'#0d1018');
  for(let i=1;i<=4;i++)circle(0,0,i*100,'#18202b',1);
  contacts=new Map();track();gems.forEach(facets);c.save();circle(0,0,426,'#00000000');c.clip();c.globalCompositeOperation='lighter';
