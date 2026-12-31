@@ -12,10 +12,17 @@
 #pause{position:fixed;top:9px;left:50%;transform:translateX(-50%);width:124px;height:44px;z-index:6;background:#17272d;color:#affcee;border-color:#416563;font-weight:600;font-size:15px;box-shadow:0 3px 14px #05080980}#pause:active{background:#325052}
 @media(max-aspect-ratio:1/1){canvas{margin-top:54px}body.focus canvas{margin-top:48px}body.focus{padding:0}}
 @media(min-aspect-ratio:1/1){body{padding-top:56px}canvas,body.focus canvas{max-width:calc(100dvh - 72px)}}
+h1 a{display:block;margin:4px 0 10px;color:#ace1da;font:500 14px/1.4 ui-monospace,monospace;letter-spacing:.2px;text-decoration:none}
+body.focus aside{display:block;width:auto;padding:0;text-align:center}
+body.focus aside>:not(h1){display:none}
+body.focus{flex-direction:column;justify-content:center;gap:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body.focus canvas{width:min(100vw,calc(100dvh - 152px))}
+body.focus h1{font-size:20px;margin:0}
+@media(min-aspect-ratio:1/1) and (max-height:550px){body.focus{flex-direction:row;gap:16px}body.focus canvas{width:min(54vw,calc(100dvh - 78px))}body.focus h1{font-size:16px}body.focus h1 a{font-size:12px}}
 </style></head><body>
 <script src="../menu.js"></script>
 <button id="pause">Ⅱ Pause</button><button id="view">Hide</button><canvas width="1200" height="1200" aria-label="Circular light railway. Tap a carriage to toggle its lamp. Drag glass to move it."></canvas>
-<aside><h1><span>光</span> Prism Express <em>NOCTURNE</em></h1>
+<aside><h1><span>光</span> Prism Express <em>NOCTURNE</em><a href="https://jetk.github.io/janvas/page8/">jetk.github.io/janvas/page8/</a></h1>
 <section><div class="row"><button id="sound" aria-pressed="false">▶ Sound</button><div class="row" id="modes"><button id="synthwave">Synthwave</button><button id="techno">Techno</button><button id="gabber">Gabber</button><button id="cosmos">Cosmos</button></div></div>
 <p id="description"></p><div class="row"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="1" step=".01" value=".55"><label for="memory">Memory</label><input id="memory" type="range" min="0" max="96" step="4" value="48"></div></section>
 <section><small>Carriage lamps</small><div class="row" id="lamps"></div>
